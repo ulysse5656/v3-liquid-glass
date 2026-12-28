@@ -1,0 +1,51 @@
+name: APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Preparer le projet
+        id: projet
+        run: |
+          zip=$(find . -maxdepth 1 -name 'LiquidLauncher-v0.2*.zip' | head -n 1)
+          if [ -n "$zip" ]; then
+            unzip -oq "$zip" -d build-v02
+            racine=build-v02
+          else
+            racine=.
+          fi
+          f=$(find "$racine" -name settings.gradle.kts | head -n 1)
+          if [ -z "$f" ]; then
+            echo "Projet introuvable : envoyer LiquidLauncher-v0.2.zip a la racine du depot."
+            find . -path ./.git -prune -o -type f -print
+            exit 1
+          fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Compiler
+        run: gradle assembleDebug --stacktrace
+        working-directory: ${{ steps.projet.outputs.dir }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LiquidLauncher-v0.2-debug
+          path: ${{ steps.projet.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
