@@ -1,0 +1,37 @@
+name: APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Decompresser la version 0.4
+        run: unzip -oq LiquidLauncher-v0.4.zip -d build
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      # Supprimer cette etape si tu installes avec adb (garde les notifications)
+      - name: Retirer l'acces aux notifications
+        run: sed -i '/<service /,/<\/service>/d' build/LiquidLauncher/app/src/main/AndroidManifest.xml
+
+      - name: Compiler
+        run: gradle assembleDebug --stacktrace
+        working-directory: build/LiquidLauncher
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LiquidLauncher-v0.4-debug
+          path: build/LiquidLauncher/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
