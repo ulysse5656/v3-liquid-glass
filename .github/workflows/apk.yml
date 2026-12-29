@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Decompresser la version 0.4
-        run: unzip -oq LiquidLauncher-v0.4.zip -d build
+      - name: Decompresser la derniere version
+        run: unzip -oq "$(ls LiquidLauncher-v*.zip | sort -V | tail -n 1)" -d build
 
       - uses: actions/setup-java@v6
         with:
@@ -32,6 +32,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: LiquidLauncher-v0.4-debug
+          name: LiquidLauncher-debug
           path: build/LiquidLauncher/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
